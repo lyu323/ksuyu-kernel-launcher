@@ -57,7 +57,7 @@ jobs:
           mkdir -p apk
           cp out/KernelLauncher-v1.0.0.apk apk/
           cp out/SHA256SUMS.txt apk/SHA256SUMS.txt
-          git add apk/
+          git add -f apk/
           git commit -m "ci: publish kernel launcher v1.0.0 APK" || true
           git push -f origin apk-assets
       - name: Publish release
