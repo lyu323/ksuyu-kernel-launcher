@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- 双晶体 + 极光环，呼应 KSUYU 极光晶核 -->
+    <path android:fillColor="#43D9A3" android:pathData="M54,28 L70,46 L60,68 L40,62 Z" />
+    <path android:fillColor="#58CDE4" android:pathData="M54,28 L70,46 L60,68 Z" />
+    <path android:fillColor="#7FF0C6" android:pathData="M36,50 L50,62 L44,80 L28,70 Z" />
+    <path android:strokeColor="#B8F5E4" android:strokeWidth="2"
+        android:fillColor="#00000000"
+        android:pathData="M54,18 C74,18 90,34 90,54 C90,74 74,90 54,90 C34,90 18,74 18,54 C18,34 34,18 54,18 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M78,32 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0" />
+    <path android:fillColor="#FFFFFF" android:pathData="M26,76 a1.5,1.5 0 1,0 3,0 a1.5,1.5 0 1,0 -3,0" />
+</vector>
