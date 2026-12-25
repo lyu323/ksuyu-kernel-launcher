@@ -52,7 +52,9 @@ jobs:
             grep -q "6b5e159bec47c3b9981fa920188f19f9002f7761ff3e0688e889b84d16f861d2" "$ko"
           done
           echo "All 18 modules contain the Aurora manager certificate hash."
+          python3 scripts/verify_driver.py dist/lkm
           (cd dist && sha256sum lkm/*.ko > SHA256SUMS.txt)
+          python3 scripts/verify_driver.py dist/lkm
       - uses: actions/upload-artifact@v4
         with:
           name: ksuyu-kernel-driver-lkm
