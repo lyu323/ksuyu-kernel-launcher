@@ -25,7 +25,7 @@ cd "$OUT"
     --manifest "$SRC/AndroidManifest.xml" \
     --java gen \
     --min-sdk-version 28 --target-sdk-version "$API" \
-    -R compiled/res.zip
+    --auto-add-overlay -R compiled/res.zip
 
 # 收集源码 + aapt2 生成的 R.java
 find "$SRC" -name '*.java' > sources.txt
