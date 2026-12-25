@@ -82,3 +82,24 @@ adb shell su -c "rmmod kernelsu"
 - 管理器首页显示「工作中」、诊断报告 `KernelSU: installed`：确认授信成功
 - `sha256sum lkm-*.ko` 对照 `SHA256SUMS.txt`
 - `grep -q 6b5e159b… lkm-*.ko`：确认内置的是 Aurora 管理器证书哈希
+
+## 7. 临时 root 与完整授信（三态）
+
+| 状态 | 判定 | 表现 |
+|---|---|---|
+| 未获取 root | `su id -u` 非 0，且内核未授信 | 挂件提示「未获取 root · 装管理器不等于获得 root」 |
+| 临时 root | `su id -u == 0`，但 `Natives.isFullFeatured()` 为假 | 挂件显示「临时 root · 有 su 但内核未授信」；超级用户/模块列表常为空 |
+| KSU 完整授信 | `isManager && kernelUAPIVersion == managerUAPIVersion && rootAvailable()` | 「KSU 工作中 · 管理器已授信」，模块/App Profile/授权弹窗可用 |
+
+「临时」典型来源：越狱/提权模式加载自定义 LKM，或 root 由别的方案提供。
+内核 `is_manager_apk()` 按编译进驱动的 `KSU_EXPECTED_HASH` 校管理器证书，
+证书不匹配就不会 `crown_manager()`，所以有 su 也不等于 KSU 授信。
+管理器新增的「驱动与授信状态」卡把这三态与内核 UAPI、授信结果、超级用户数
+直接摆到首页；桌面挂件与它同源，1s 实时刷新（前台）/ 60s 兜底（后台）。
+
+## 8. 产物校验
+
+`scripts/verify_driver.py` 逐份检查 ELF64 / ET_REL / e_machine、内置证书哈希与包名、
+vermagic、大小与 `SHA256SUMS.txt` 一致性，并确认 9 KMI × 2 架构 = 18 份齐全。
+本地：`python3 scripts/verify_driver.py prebuilt/lkm`；CI 在 `Build Complete Kernel Driver`
+的 collect 步骤中运行，不通过则发布失败。
