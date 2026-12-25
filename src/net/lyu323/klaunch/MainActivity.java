@@ -121,7 +121,7 @@ public class MainActivity extends Activity {
         root.addView(t);
         root.addView(text(sub, 12, SUB));
         View line = new View(this);
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LR,
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
                 new int[]{MINT, CYAN, Color.TRANSPARENT});
         line.setBackgroundDrawable(g);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -182,7 +182,7 @@ public class MainActivity extends Activity {
         b.setAllCaps(false);
         b.setSingleLine(true);
         b.setTextColor(primary ? 0xFF07131B : TEXT);
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LR,
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
                 primary ? new int[]{0xFF43D9A3, 0xFF58CDE4} : new int[]{0x33FFFFFF, 0x1AFFFFFF});
         g.setCornerRadius(dp(12));
         b.setBackgroundDrawable(g);
