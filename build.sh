@@ -65,7 +65,7 @@ fi
     --ks-pass "pass:${KEYSTORE_PASS:-launcher123}" \
     --key-pass "pass:${KEY_PASS:-launcher123}" \
     --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
-    --out KernelLauncher-v1.0.0.apk aligned.apk
-"$BT/apksigner" verify --verbose KernelLauncher-v1.0.0.apk
-"$BT/aapt2" dump badging KernelLauncher-v1.0.0.apk | head -3
-echo "OK -> $OUT/KernelLauncher-v1.0.0.apk"
+    --out KernelLauncher-v1.1.0.apk aligned.apk
+"$BT/apksigner" verify --verbose KernelLauncher-v1.1.0.apk
+"$BT/aapt2" dump badging KernelLauncher-v1.1.0.apk | head -3
+echo "OK -> $OUT/KernelLauncher-v1.1.0.apk"
