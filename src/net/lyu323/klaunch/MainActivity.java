@@ -284,6 +284,8 @@ public class MainActivity extends Activity {
                 kv(secBox, "申请权限", fPerms, MINT);
                 kv(secBox, "包签名 SHA-256", fCert.length() > 16 ? fCert.substring(0, 16) + "…" : fCert, TEXT);
                 kv(secBox, "加载方式", "用户二次确认后 su -c", TEXT);
+                kv(secBox, "内核驱动源码", "kernel/ 162 文件 + uapi/ 6 头", TEXT);
+                kv(secBox, "预编译 LKM", "18 份 · 完整性自检门禁", MINT);
                 kv(secBox, "开机自启", "无", MINT);
                 secBox.addView(buttonRowWith(
                         button("复制自检报告", false, v -> copy("KSUYU 安全自检",
