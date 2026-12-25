@@ -103,3 +103,17 @@ adb shell su -c "rmmod kernelsu"
 vermagic、大小与 `SHA256SUMS.txt` 一致性，并确认 9 KMI × 2 架构 = 18 份齐全。
 本地：`python3 scripts/verify_driver.py prebuilt/lkm`；CI 在 `Build Complete Kernel Driver`
 的 collect 步骤中运行，不通过则发布失败。
+
+## 7. 完整性自检（CI 门禁）
+
+`tools/check_driver.py` 用纯标准库做只读校验，CI 的 `collect` job 在发布前强制执行：
+
+```bash
+python3 tools/check_driver.py
+```
+
+覆盖范围：`kernel/` 源码文件数与 13 个关键源码、`uapi/` 6 头、
+18 份 `.ko` 的 ELF 头 / 最小体积 / SHA-256 / 内置证书哈希 / 管理器包名 /
+9 KMI × 2 架构覆盖、以及构建链与文档齐全。任一不符直接让发布失败。
+
+预编译资产校验值见 `prebuilt/SHA256SUMS.txt`，Release 内的 `SHA256SUMS.txt` 同源。
