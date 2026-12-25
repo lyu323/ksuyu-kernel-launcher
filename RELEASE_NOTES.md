@@ -12,6 +12,14 @@ App 只是配套的只读诊断与用户确认式加载前端。
 - `DRIVER.md` 新增「临时 root 与完整授信（三态）」「产物校验」两章，与管理器和桌面挂件同源
 - App 前端 versionCode 1210，固定证书不变，可直接覆盖 v2.0.0
 
+## v2.1.0 新增
+
+- `tools/check_driver.py` 完整性自检（纯标准库、只读）：kernel 源码数与 13 个关键文件、
+  uapi 6 头、18 份 .ko 的 ELF 头 / 最小体积 / SHA-256 / 内置证书哈希 / 管理器包名 /
+  9 KMI × 2 架构覆盖、构建链与文档；CI `collect` 在发布前强制执行，失败即阻断
+- `prebuilt/SHA256SUMS.txt`：18 份预编译 LKM 校验值
+- `DRIVER.md` 新增「完整性自检」章节；App 前端安全自检卡展示驱动源码与 LKM 规模
+
 ## 仓库现在有什么
 
 - `kernel/`：**162 个内核驱动源码文件**（Kbuild / Makefile / Kconfig、core、hook 三架构、
