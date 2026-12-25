@@ -44,6 +44,22 @@ jobs:
           path: |
             out/KernelLauncher-v1.0.0.apk
             out/SHA256SUMS.txt
+      - name: Mirror APK to apk-assets branch
+        if: success()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin apk-assets || true
+          git checkout -B apk-assets
+          mkdir -p apk
+          cp out/KernelLauncher-v1.0.0.apk apk/
+          cp out/SHA256SUMS.txt apk/SHA256SUMS.txt
+          git add apk/
+          git commit -m "ci: publish kernel launcher v1.0.0 APK" || true
+          git push -f origin apk-assets
       - name: Publish release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
