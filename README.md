@@ -10,10 +10,13 @@
 
 | 模块 | 内容 |
 |---|---|
+| 硬件只读自检 | CPU/GPU 频率与温度、thermal zone 数、电池温度/功率、内存与负载，纯 sysfs 只读 |
+| 安全自检 | 零权限断言、自身签名 SHA-256、加载通道、开机自启/后台/联网状态、复制自检报告 |
 | 内核状态 | `/proc/sys/kernel/osrelease`、`/proc/version`、ABI、Android 版本、安全补丁、SELinux、root 状态；推断官方 KMI |
 | 已加载模块 | 只读 `/proc/modules`，标出 Live 与 KSU / SuSFS 相关驱动 |
 | KMI 矩阵 | 官方 9 个 KMI（含 6.18 kg5/kg6），命中高亮，点击复制对应 LKM 资产名与直链 |
 | 驱动校验 | 系统文件选择器选 `.ko`，只读计算 ELF 头、大小、SHA-256 与 vermagic 字符串 |
+| 命令复制 | 复制标准 `ksud insmod` / `insmod` 命令，不执行也能取用 |
 | 驱动加载 | **用户手动点击 + 二次确认**后执行标准 `ksud insmod` / `insmod` / `rmmod`（官方文档与社区公开用法） |
 | 诊断日志 | 只读 `dmesg` 末尾、复制纯文本诊断报告、命令输出回显 |
 | 官方资产 | 打开 `lyu323/ksulyu` 最新 Release、复制全部 18 份 LKM 清单 |
@@ -44,7 +47,7 @@ export ANDROID_HOME=/path/to/android-sdk
 export JAVA_HOME=/path/to/jdk17
 sdkmanager --install "platforms;android-34" "build-tools;34.0.0"
 bash build.sh
-# 产物：out/KernelLauncher-v1.0.0.apk
+# 产物：out/KernelLauncher-v1.1.0.apk
 ```
 
 CI 里由 `.github/workflows/build.yml` 用同一脚本构建，并校验证书与「零权限」断言。
