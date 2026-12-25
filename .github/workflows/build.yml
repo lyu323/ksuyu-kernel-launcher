@@ -27,7 +27,7 @@ jobs:
       - name: Verify permissions and payload
         run: |
           set -euo pipefail
-          APK=out/KernelLauncher-v1.1.0.apk
+          APK=out/KernelDriver-v2.0.0.apk
           BT="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)"
           "$BT/apksigner" verify --verbose --print-certs "$APK"
           # 安全自检：清单里不得出现任何 uses-permission
@@ -42,7 +42,7 @@ jobs:
         with:
           name: KernelLauncher-apk
           path: |
-            out/KernelLauncher-v1.1.0.apk
+            out/KernelDriver-v2.0.0.apk
             out/SHA256SUMS.txt
       - name: Mirror APK to apk-assets branch
         if: success()
@@ -55,18 +55,18 @@ jobs:
           git fetch origin apk-assets || true
           git checkout -B apk-assets
           mkdir -p apk
-          cp out/KernelLauncher-v1.1.0.apk apk/
+          cp out/KernelDriver-v2.0.0.apk apk/
           cp out/SHA256SUMS.txt apk/SHA256SUMS.txt
           git add -f apk/
-          git commit -m "ci: publish kernel launcher v1.1.0 APK" || true
+          git commit -m "ci: publish kernel driver v2.0.0 APK" || true
           git push -f origin apk-assets
       - name: Publish / refresh release assets
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          gh release view v1.1.0 >/dev/null 2>&1 || \
-            gh release create v1.1.0 --title "KSUYU 内核启动器 v1.1.0" --notes-file RELEASE_NOTES.md
-          gh release upload v1.1.0 out/KernelLauncher-v1.1.0.apk out/SHA256SUMS.txt --clobber
-          gh release edit v1.1.0 --notes-file RELEASE_NOTES.md
+          gh release view v2.0.0 >/dev/null 2>&1 || \
+            gh release create v2.0.0 --title "KSUYU 内核驱动器 v2.0.0" --notes-file RELEASE_NOTES.md
+          gh release upload v2.0.0 out/KernelDriver-v2.0.0.apk out/SHA256SUMS.txt --clobber
+          gh release edit v2.0.0 --notes-file RELEASE_NOTES.md
           echo "release assets refreshed"
