@@ -1,0 +1,68 @@
+name: Build Complete Kernel Driver
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['driver-v*']
+
+permissions:
+  contents: write
+
+jobs:
+  # 完整内核驱动：用官方 DDK 容器把 kernel/ 源码编译成 9 KMI × 2 架构的 kernelsu.ko
+  # 证书授信参数与 lyu323/ksulyu 管理器固定证书一致，产物可被内核 crown_manager 授信。
+  build-driver:
+    uses: ./.github/workflows/build-lkm.yml
+    with:
+      package_name: me.weishu.kernelsu
+      expected_size: '0x0351'
+      expected_hash: '6b5e159bec47c3b9981fa920188f19f9002f7761ff3e0688e889b84d16f861d2'
+
+  collect:
+    needs: build-driver
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: '*-lkm'
+          path: artifacts
+      - name: Collect and verify 18 LKM assets
+        run: |
+          set -euo pipefail
+          mkdir -p dist/lkm
+          for d in artifacts/*-lkm; do
+            ko="$(find "$d" -type f -name '*.ko' | head -n1)"
+            test -n "$ko"
+            name="$(basename "$d")"
+            arch="${name%%-*}"
+            kmi="${name#*-}"; kmi="${kmi%-lkm}"
+            cp -f "$ko" "dist/lkm/lkm-${arch}-${kmi}_kernelsu.ko"
+          done
+          count="$(find dist/lkm -maxdepth 1 -type f -name '*.ko' | wc -l)"
+          echo "LKM assets: $count"
+          test "$count" -eq 18
+          for kmi in android12-5.10 android13-5.10 android13-5.15 android14-5.15 \
+                     android14-6.1 android15-6.6 android16-6.12 android17-6.18-kg5 android17-6.18-kg6; do
+            test -s "dist/lkm/lkm-aarch64-${kmi}_kernelsu.ko"
+            test -s "dist/lkm/lkm-x86_64-${kmi}_kernelsu.ko"
+          done
+          # 内核授信参数必须真的编进产物
+          for ko in dist/lkm/*.ko; do
+            grep -q "6b5e159bec47c3b9981fa920188f19f9002f7761ff3e0688e889b84d16f861d2" "$ko"
+          done
+          echo "All 18 modules contain the Aurora manager certificate hash."
+          (cd dist && sha256sum lkm/*.ko > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ksuyu-kernel-driver-lkm
+          path: |
+            dist/lkm/*.ko
+            dist/SHA256SUMS.txt
+      - name: Publish driver assets
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/lkm/*.ko
+            dist/SHA256SUMS.txt
