@@ -5,10 +5,14 @@ set -euo pipefail
 
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
 test -n "$SDK" || { echo "请设置 ANDROID_HOME"; exit 1; }
-AJ="$SDK/platforms/android-34/android.jar"
-BT="$SDK/build-tools/34.0.0"
-test -f "$AJ" || { echo "缺少 $AJ"; exit 1; }
-test -x "$BT/aapt2" || { echo "缺少 build-tools 34.0.0"; exit 1; }
+# 自动选用镜像里已装的最高 platform 与 build-tools，无需 sdkmanager 联网
+AJ="$(ls "$SDK"/platforms/android-*/android.jar 2>/dev/null | sort -V | tail -1)"
+BT="$(ls -d "$SDK"/build-tools/*/ 2>/dev/null | sort -V | tail -1)"
+BT="${BT%/}"
+test -f "$AJ" || { echo "缺少 Android platform"; exit 1; }
+test -x "$BT/aapt2" || { echo "缺少 build-tools"; exit 1; }
+API="$(basename "$(dirname "$AJ")" | sed 's/android-//')"
+echo "[INFO] platform=$API build-tools=$(basename "$BT")"
 
 OUT="$(cd "$(dirname "$0")" && pwd)/out"
 SRC="$(cd "$(dirname "$0")" && pwd)/src"
@@ -20,13 +24,13 @@ cd "$OUT"
     -I "$AJ" \
     --manifest "$SRC/AndroidManifest.xml" \
     --java gen \
-    --min-sdk-version 28 --target-sdk-version 34 \
+    --min-sdk-version 28 --target-sdk-version "$API" \
     -R compiled/res.zip
 
 # 收集源码 + aapt2 生成的 R.java
 find "$SRC" -name '*.java' > sources.txt
 find gen -name '*.java' >> sources.txt
-"$JAVA_HOME/bin/javac" --release 11 -cp "$AJ" -d classes @sources.txt
+javac --release 11 -cp "$AJ" -d classes @sources.txt
 
 "$BT/d8" --lib "$AJ" --min-api 28 --output dex $(find classes -name '*.class')
 cp dex/classes.dex .
@@ -51,7 +55,7 @@ PY
 KS="${KEYSTORE_FILE:-$OUT/launcher.jks}"
 if [ ! -f "$KS" ]; then
     echo "[INFO] 未找到固定密钥，生成一次性本地密钥（CI 发布请使用 Secrets 中的固定密钥）"
-    "$JAVA_HOME/bin/keytool" -genkeypair -v -keystore "$KS" \
+    keytool -genkeypair -v -keystore "$KS" \
         -alias launcher -keyalg RSA -keysize 2048 -validity 10000 \
         -storepass "${KEYSTORE_PASS:-launcher123}" -keypass "${KEY_PASS:-launcher123}" \
         -dname "CN=KSUYU Kernel Launcher, OU=Open, O=KSUYU, L=CN, C=CN" >/dev/null 2>&1
