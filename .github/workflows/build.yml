@@ -1,0 +1,51 @@
+name: Build Kernel Launcher
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK pieces
+        run: sdkmanager --install "platforms;android-34" "build-tools;34.0.0" > /dev/null
+      - name: Build signed APK
+        run: bash build.sh
+      - name: Verify permissions and payload
+        run: |
+          set -euo pipefail
+          APK=out/KernelLauncher-v1.0.0.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs "$APK"
+          # 安全自检：清单里不得出现任何 uses-permission
+          "$ANDROID_HOME/build-tools/34.0.0/aapt2" dump badging "$APK" > badging.txt
+          if grep -q "uses-permission" badging.txt; then
+            echo "::error::不应申请任何权限"; exit 1
+          fi
+          unzip -l "$APK" | grep -E "classes.dex|AndroidManifest.xml|resources.arsc"
+          sha256sum "$APK" > out/SHA256SUMS.txt
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KernelLauncher-apk
+          path: |
+            out/KernelLauncher-v1.0.0.apk
+            out/SHA256SUMS.txt
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            out/KernelLauncher-v1.0.0.apk
+            out/SHA256SUMS.txt
+          body_path: RELEASE_NOTES.md
