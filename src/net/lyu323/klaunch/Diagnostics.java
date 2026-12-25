@@ -26,6 +26,7 @@ public final class Diagnostics {
     /** 硬件只读快照：全部来自 sysfs，不申请任何权限。 */
     public static String hardware() {
         List<String> out = new ArrayList<>();
+        out.add("内核驱动: " + kernelDriver());
         out.add("CPU 频率: " + cpuFreqMhz());
         out.add("CPU policy 数: " + countDir("/sys/devices/system/cpu/cpufreq", "policy"));
         out.add("GPU 频率: " + gpuFreqMhz());
@@ -38,6 +39,20 @@ public final class Diagnostics {
         out.add("可用内存: " + meminfo("MemAvailable"));
         out.add("负载(1m): " + firstLine("/proc/loadavg"));
         return String.join("\n", out);
+    }
+
+    /** 只读 /proc/modules：判断 kernelsu 内核驱动是否已加载（Live）。 */
+    private static String kernelDriver() {
+        try (BufferedReader r = new BufferedReader(new FileReader("/proc/modules"))) {
+            String l;
+            while ((l = r.readLine()) != null) {
+                String name = l.split("\\s+")[0];
+                if (name.equals("kernelsu") || name.startsWith("kernelsu_")) {
+                    return "已加载 · " + name + " (Live)";
+                }
+            }
+            return "未加载（需匹配 KMI 的 kernelsu.ko）";
+        } catch (Exception ignored) { return "无法读取 /proc/modules"; }
     }
 
     private static String cpuFreqMhz() {
