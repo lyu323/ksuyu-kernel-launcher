@@ -1,8 +1,16 @@
-# KSUYU 内核驱动器 v2.0.0 · 完整版
+# KSUYU 内核驱动器 v2.1.0 · 完整版
 
 这一版把项目主体从「启动器 App」修正为**完整的内核驱动器项目**：
 真正跑在内核里的驱动是 `kernel/` 源码编译出的 `kernelsu.ko`（LKM），
 App 只是配套的只读诊断与用户确认式加载前端。
+
+## v2.1.0 新增
+
+- `scripts/verify_driver.py`：逐份校验 ELF64 / ET_REL / e_machine、内置证书哈希与包名、
+  vermagic、大小、`SHA256SUMS.txt` 一致性，确认 9 KMI × 2 架构齐全；已接入 CI collect 门禁
+- `Diagnostics.java` 硬件自检新增「内核驱动」行：只读 `/proc/modules` 判断 `kernelsu` 是否已加载（Live）
+- `DRIVER.md` 新增「临时 root 与完整授信（三态）」「产物校验」两章，与管理器和桌面挂件同源
+- App 前端 versionCode 1210，固定证书不变，可直接覆盖 v2.0.0
 
 ## 仓库现在有什么
 
@@ -24,7 +32,7 @@ App 只是配套的只读诊断与用户确认式加载前端。
 
 ## 资产
 
-- `KernelDriver-v2.0.0.apk`：配套诊断/加载前端（versionCode 1200，固定证书，可覆盖 v1.1.0）
+- `KernelDriver-v2.1.0.apk`：配套诊断/加载前端（versionCode 1210，固定证书，可覆盖 v2.0.0）
 - 18 份 `lkm-<aarch64|x86_64>-<KMI>_kernelsu.ko`：完整内核驱动产物
 - `SHA256SUMS.txt`：全部资产校验值
 
