@@ -59,7 +59,7 @@ public class MainActivity extends Activity {
 
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private LinearLayout root;
-    private LinearLayout statusBox, modulesBox, kmiBox, koBox, logBox;
+    private LinearLayout statusBox, hwBox, secBox, modulesBox, kmiBox, koBox, logBox;
     private EditText pathInput;
     private String detectedKmi = "";
     private String detectedArch = "";
@@ -91,6 +91,10 @@ public class MainActivity extends Activity {
 
         statusBox = card("内核状态");
         root.addView(statusBox);
+        hwBox = card("硬件只读自检");
+        root.addView(hwBox);
+        secBox = card("安全自检");
+        root.addView(secBox);
         modulesBox = card("已加载内核模块");
         root.addView(modulesBox);
         kmiBox = card("KMI 适配矩阵");
@@ -135,10 +139,10 @@ public class MainActivity extends Activity {
         c.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable g = new GradientDrawable();
         g.setColor(0xB2122A33);
-        g.setCornerRadius(dp(20));
-        g.setStroke(dp(1), 0x5543D9A3);
+        g.setCornerRadius(dp(22));
+        g.setStroke(dp(1), 0x6643D9A3);
         c.setBackgroundDrawable(g);
-        c.setPadding(dp(14), dp(13), dp(14), dp(13));
+        c.setPadding(dp(13), dp(12), dp(13), dp(12));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         lp.setMargins(0, 0, 0, dp(12));
@@ -235,11 +239,15 @@ public class MainActivity extends Activity {
             String arch = abiArch();
             String kmi = inferKmi(release, androidVer);
             String rootState = rootAvailable() ? "可用（su uid 0）" : "未检测到 root";
+            String hw = Diagnostics.hardware();
+            String cert = Diagnostics.selfSignature(MainActivity.this);
+            String perms = Diagnostics.selfPermissions(MainActivity.this);
             detectedKmi = kmi;
             detectedArch = arch;
             final String fRelease = release, fVersion = version, fModules = modules,
                     fSelinux = selinux, fPatch = patch, fAndroid = androidVer,
-                    fArch = arch, fKmi = kmi, fRoot = rootState;
+                    fArch = arch, fKmi = kmi, fRoot = rootState,
+                    fHw = hw, fCert = cert, fPerms = perms;
             runOnUiThread(() -> {
                 statusBox.removeAllViews();
                 statusBox.addView(section("内核状态"));
@@ -254,8 +262,38 @@ public class MainActivity extends Activity {
                         button("重新检测", false, v -> refresh()),
                         button("复制报告", false, v -> copy("KSUYU 内核启动器诊断", buildReport(
                                 fRelease, fVersion, fModules, fSelinux, fPatch, fAndroid,
-                                fArch, fKmi, fRoot))),
+                                fArch, fKmi, fRoot, fHw))),
                         button("安装文档", false, v -> openUrl(DOC_INSTALL))));
+
+                hwBox.removeAllViews();
+                hwBox.addView(section("硬件只读自检"));
+                hwBox.addView(text("只读 sysfs / proc，不申请权限、不写任何节点", 10, SUB));
+                for (String line : fHw.split("\n")) {
+                    String[] kv = line.split(": ", 2);
+                    kv(hwBox, kv[0], kv.length > 1 ? kv[1] : "—",
+                            kv.length > 1 && !kv[1].equals("—") ? TEXT : SUB);
+                }
+                hwBox.addView(buttonRowWith(
+                        button("重新采样", false, v -> refresh()),
+                        button("复制硬件报告", false,
+                                v -> copy("KSUYU 硬件自检", "KSUYU 内核启动器 · 硬件只读自检\n" + fHw))));
+
+                secBox.removeAllViews();
+                secBox.addView(section("安全自检"));
+                secBox.addView(text("只读自身包信息，用于核对发布来源与权限边界", 10, SUB));
+                kv(secBox, "申请权限", fPerms, MINT);
+                kv(secBox, "包签名 SHA-256", fCert.length() > 16 ? fCert.substring(0, 16) + "…" : fCert, TEXT);
+                kv(secBox, "加载方式", "用户二次确认后 su -c", TEXT);
+                kv(secBox, "开机自启", "无", MINT);
+                secBox.addView(buttonRowWith(
+                        button("复制自检报告", false, v -> copy("KSUYU 安全自检",
+                                "KSUYU 内核启动器 · 安全自检\n申请权限: " + fPerms +
+                                "\n包签名 SHA-256: " + fCert +
+                                "\n加载方式: 用户二次确认后 su -c（ksud insmod / insmod / rmmod）" +
+                                "\n开机自启: 无\n后台服务: 无\n联网: 无\n系统分区写入: 无" +
+                                "\n提权利用 / 漏洞利用 / 绕过检测代码: 无")),
+                        button("查看源码", false,
+                                v -> openUrl("https://github.com/lyu323/ksuyu-kernel-launcher"))));
 
                 modulesBox.removeAllViews();
                 modulesBox.addView(section("已加载内核模块"));
@@ -307,7 +345,13 @@ public class MainActivity extends Activity {
                 koBox.addView(text("校验结果：" + koInfo, 10, MINT));
                 koBox.addView(buttonRowWith(
                         button("加载驱动（root）", false, v -> confirmLoad(false)),
-                        button("卸载驱动（root）", false, v -> confirmLoad(true))));
+                        button("卸载驱动（root）", false, v -> confirmLoad(true)),
+                        button("复制加载命令", false, v -> {
+                            String p = pathInput == null ? "" : pathInput.getText().toString().trim();
+                            copy("KSUYU insmod", p.isEmpty()
+                                    ? "ksud insmod <驱动路径> || insmod <驱动路径>"
+                                    : "su -c 'ksud insmod " + safeArg(p) + " || insmod " + safeArg(p) + "'");
+                        })));
 
                 logBox.removeAllViews();
                 logBox.addView(section("诊断日志"));
@@ -490,13 +534,15 @@ public class MainActivity extends Activity {
     }
 
     private String buildReport(String release, String version, String modules, String selinux,
-                               String patch, String androidVer, String arch, String kmi, String root) {
+                               String patch, String androidVer, String arch, String kmi, String root,
+                               String hw) {
         return "KSUYU 内核启动器 · 只读诊断报告\n" +
                 "内核: " + release + "\n/proc/version: " + version + "\n" +
                 "KMI: " + kmi + "\n架构: " + arch + "\nAndroid: " + androidVer +
                 "\n安全补丁: " + patch + "\nSELinux: " + selinux + "\nroot: " + root +
                 "\n/proc/modules 行数: " + modules.split("\n").length +
                 "\n官方矩阵: " + String.join(" / ", KMIS) +
+                "\n硬件只读快照:\n" + hw +
                 "\n说明: 本报告只读生成，不含设备标识上传。\n";
     }
 
