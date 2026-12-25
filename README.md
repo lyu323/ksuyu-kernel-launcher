@@ -1,60 +1,75 @@
-# KSUYU 内核启动器 · 内核驱动器
+# KSUYU 内核驱动器（Kernel Driver）
 
-一个**纯 Java、零权限、零联网**的 Android 内核驱动诊断与 LKM 加载工具。
-属于 KSUYU 生态的独立新项目，与 `lyu323/ksulyu`（管理器）分开维护。
+**主体是内核侧驱动源码与构建产物，不是 App。**
+`kernel/` 是 KernelSU v3.3.2 内核模块（LKM）完整源码，编译产物 `kernelsu.ko`
+才是真正加载进内核、实现 su 与授权管理的驱动器；
+`src/` 里的「内核驱动器」App 只是**配套的只读诊断与用户确认式加载前端**。
 
-> 设计约束：不含提权利用、漏洞利用、内存补丁、绕过检测、隐藏痕迹或任何恶意代码；
-> 不修改 boot / init_boot / 系统分区；不后台常驻、不接收开机广播、不上传任何数据。
+与管理器仓库 [lyu323/ksulyu](https://github.com/lyu323/ksulyu) 的关系：
+本仓库独立维护「驱动」这一层（源码、构建链、18 份产物、加载说明），
+管理器仓库负责 App 与完整发布链；两边共用同一张固定发布证书
+（`6b5e159b…`），因此驱动与管理器能互相授信。
 
-## 功能
+## 仓库内容（完整）
 
-| 模块 | 内容 |
+| 路径 | 内容 |
 |---|---|
-| 硬件只读自检 | CPU/GPU 频率与温度、thermal zone 数、电池温度/功率、内存与负载，纯 sysfs 只读 |
-| 安全自检 | 零权限断言、自身签名 SHA-256、加载通道、开机自启/后台/联网状态、复制自检报告 |
-| 内核状态 | `/proc/sys/kernel/osrelease`、`/proc/version`、ABI、Android 版本、安全补丁、SELinux、root 状态；推断官方 KMI |
-| 已加载模块 | 只读 `/proc/modules`，标出 Live 与 KSU / SuSFS 相关驱动 |
-| KMI 矩阵 | 官方 9 个 KMI（含 6.18 kg5/kg6），命中高亮，点击复制对应 LKM 资产名与直链 |
-| 驱动校验 | 系统文件选择器选 `.ko`，只读计算 ELF 头、大小、SHA-256 与 vermagic 字符串 |
-| 命令复制 | 复制标准 `ksud insmod` / `insmod` 命令，不执行也能取用 |
-| 驱动加载 | **用户手动点击 + 二次确认**后执行标准 `ksud insmod` / `insmod` / `rmmod`（官方文档与社区公开用法） |
-| 诊断日志 | 只读 `dmesg` 末尾、复制纯文本诊断报告、命令输出回显 |
-| 官方资产 | 打开 `lyu323/ksulyu` 最新 Release、复制全部 18 份 LKM 清单 |
+| `kernel/` | **内核驱动源码 162 个文件**：Kbuild / Makefile / Kconfig、core、hook（arm64/x86_64/riscv64）、selinux、supercall、allowlist、app_profile、feature、sulog、infra、manager 证书校验、preinit runner（nolibc） |
+| `uapi/` | 用户态与内核共用的 6 个 UAPI 头（GPL-2.0-only + Linux-syscall-note） |
+| `.github/workflows/build-lkm.yml` + `ddk-lkm.yml` | 官方 DDK 容器矩阵：9 KMI × aarch64/x86_64 = 18 份 .ko |
+| `.github/workflows/build-driver.yml` | 「完整驱动器」一键构建：编译、校验 18 份资产、校验内置证书哈希、发布 |
+| `build-driver.sh` | 本地 Docker 复现脚本（与 CI 同镜像、同授信参数） |
+| `prebuilt/lkm/` | 已验证的 18 份匹配证书 `kernelsu.ko`（与 ksulyu Release 逐字节一致） |
+| `src/` + `build.sh` | 配套 App 前端源码（纯 Java、零权限、零联网） |
+| `DRIVER.md` | 驱动架构、KMI 对照、证书授信、加载/卸载与风险须知 |
 
-## 安全边界（写进源码注释，便于审计）
+## 驱动做了什么
 
-- Manifest 无任何 `uses-permission`，CI 里有断言检查；
-- 所有 `/proc`、`/sys`、`getprop`、`dmesg` 读取都是只读；
-- `su -c` 只出现在两处：只读的 `id -u` 检测，以及用户二次确认后的加载/卸载；
-- 路径参数做字符白名单处理，不拼接额外命令；
-- `.ko` 只通过系统文件选择器读取，不写入任何路径；
-- 不做开机自启、不加载外部代码、不使用反射调用隐藏 API。
+- 内核层 su 与授权管理：allowlist、UID 策略、App Profile（UID/GID/groups/能力/SELinux 域/挂载可见性）
+- 管理器身份校验：`kernel/manager/apk_sign.c` 按编译时写入的
+  `KSU_EXPECTED_SIZE` / `KSU_EXPECTED_HASH` 校验管理器 APK v2 签名证书，
+  匹配才授信（`crown_manager`）；这就是「官方管理器显示超级用户、自签管理器不显示」的根因
+- 特性：kernel_umount、selinux_hide、模块黑名单、sulog、adb_root 等（按需开启）
+- LKM 模式：加载进设备原有内核，不替换 boot 里的内核；OTA 更友好
+- 用户态配套：`ksud`（模块系统、镜像修补）、`ksuinit`（早期 init）、管理器 APK
 
-## 风险须知
-
-KMI 必须与设备实际内核接口一致，内核版本中的 SubLevel 不属于 KMI；内核版本与
-Android 版本不一定一致，请以 `uname -r` 为准。加载不匹配的驱动可能导致无法开机，
-操作前请备份 `boot` / `init_boot` 与数据。上游官方文档：
-https://kernelsu.org/zh_CN/guide/installation
-
-参考资料（已核对）：KernelSU 官方安装文档、KernelSU-Next 仓库、
-susfs4ksu-lkm（ksud insmod 用法）、酷安/GitCode/中文网的 GKI 与 LKM 教程。
-
-## 构建
+## 构建（可复现）
 
 ```bash
-export ANDROID_HOME=/path/to/android-sdk
-export JAVA_HOME=/path/to/jdk17
-sdkmanager --install "platforms;android-34" "build-tools;34.0.0"
-bash build.sh
-# 产物：out/KernelLauncher-v1.1.0.apk
+# 单个 KMI
+bash build-driver.sh android12-5.10
+# 官方 9 个 KMI 全量
+bash build-driver.sh all
 ```
 
-CI 里由 `.github/workflows/build.yml` 用同一脚本构建，并校验证书与「零权限」断言。
-仓库 `signing/launcher.jks.b64` 是**公开的固定测试密钥**（仅用于发布链一致性，
-不用于任何安全敏感用途）：CI 与本地都会解码它签名，因此各版本同证书、可直接覆盖安装。
-`v1.0.0` 是最早的一次性 CI 密钥版本，升级到 `v1.1.0+` 需先卸载一次；之后无需再卸载。
+或在 GitHub Actions 手动运行 `Build Complete Kernel Driver`。
+授信参数（与 ksulyu 固定证书一致）：
+
+```
+KSU_PACKAGE_NAME=me.weishu.kernelsu
+KSU_EXPECTED_SIZE=0x0351
+KSU_EXPECTED_HASH=6b5e159bec47c3b9981fa920188f19f9002f7761ff3e0688e889b84d16f861d2
+```
+
+## 加载（用户确认后才执行）
+
+标准 `ksud insmod <.ko>` / `insmod <.ko>`，卸载 `rmmod kernelsu`。
+KMI 必须与 `uname -r` 推断的接口一致；内核版本与 Android 版本不一定一致，
+SubLevel 不属于 KMI。刷/加载前备份 boot / init_boot 与数据。
+详见 [DRIVER.md](DRIVER.md) 与
+[KernelSU 官方安装文档](https://kernelsu.org/zh_CN/guide/installation)。
+
+## 安全边界
+
+- 本仓库不含提权利用、漏洞利用、内存补丁、绕过检测或隐藏痕迹代码；
+  kernel/ 是上游 KernelSU 公开源码（逐文件与 `lyu323/ksulyu` main 一致）。
+- 不内置闭源模块、keybox 或设备指纹；不修改系统分区、不开机自启。
+- App 前端零权限、零联网，`su -c` 只用于只读 `id -u` 与用户二次确认后的标准加载/卸载。
 
 ## 许可
 
-MIT。内核与 LKM 资产本身遵循各自上游许可；本仓库不分发任何内核二进制。
+`kernel/` 与 `uapi/`：GPL-2.0-only（UAPI 头含 Linux-syscall-note），见 `kernel/LICENSE`。
+其余（构建脚本、文档、App 前端）：MIT。上游版权与许可声明全部保留。
+
+参考资料（已核对）：KernelSU 官方安装文档、KernelSU-Next 仓库、
+susfs4ksu-lkm（`ksud insmod` 用法）、酷安 / GitCode / KernelSU 中文网的 GKI 与 LKM 教程。
