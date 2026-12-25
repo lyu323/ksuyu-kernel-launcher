@@ -14,8 +14,9 @@ test -x "$BT/aapt2" || { echo "缺少 build-tools"; exit 1; }
 API="$(basename "$(dirname "$AJ")" | sed 's/android-//')"
 echo "[INFO] platform=$API build-tools=$(basename "$BT")"
 
-OUT="$(cd "$(dirname "$0")" && pwd)/out"
-SRC="$(cd "$(dirname "$0")" && pwd)/src"
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+OUT="$ROOT/out"
+SRC="$ROOT/src"
 rm -rf "$OUT"; mkdir -p "$OUT/compiled" "$OUT/classes" "$OUT/dex" "$OUT/gen"
 cd "$OUT"
 
@@ -54,11 +55,18 @@ PY
 # 签名密钥：CI 用环境变量给定的固定密钥；本地无密钥时生成一次性密钥并明确提示
 KS="${KEYSTORE_FILE:-$OUT/launcher.jks}"
 if [ ! -f "$KS" ]; then
-    echo "[INFO] 未找到固定密钥，生成一次性本地密钥（CI 发布请使用 Secrets 中的固定密钥）"
-    keytool -genkeypair -v -keystore "$KS" \
-        -alias launcher -keyalg RSA -keysize 2048 -validity 10000 \
-        -storepass "${KEYSTORE_PASS:-launcher123}" -keypass "${KEY_PASS:-launcher123}" \
-        -dname "CN=KSUYU Kernel Launcher, OU=Open, O=KSUYU, L=CN, C=CN" >/dev/null 2>&1
+    if [ -f "$ROOT/signing/launcher.jks.b64" ]; then
+        # 仓库内公开的固定测试密钥：保证每个版本同证书、可直接覆盖安装。
+        # 仅用于本工具 App 的发布链一致性，不用于任何安全敏感用途。
+        base64 -d "$ROOT/signing/launcher.jks.b64" > "$KS"
+        echo "[INFO] 使用仓库固定发布密钥"
+    else
+        echo "[INFO] 未找到固定密钥，生成一次性本地密钥（覆盖安装会签名冲突）"
+        keytool -genkeypair -v -keystore "$KS" \
+            -alias launcher -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass "${KEYSTORE_PASS:-launcher123}" -keypass "${KEY_PASS:-launcher123}" \
+            -dname "CN=KSUYU Kernel Launcher, OU=Open, O=KSUYU, L=CN, C=CN" >/dev/null 2>&1
+    fi
 fi
 "$BT/apksigner" sign --ks "$KS" \
     --ks-key-alias "${KEY_ALIAS:-launcher}" \
