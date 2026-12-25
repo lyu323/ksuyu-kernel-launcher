@@ -17,18 +17,21 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
-      - name: Install Android SDK pieces
-        run: sdkmanager --install "platforms;android-34" "build-tools;34.0.0" > /dev/null
+      - name: Show available Android SDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME/platforms" || true
+          ls "$ANDROID_HOME/build-tools" || true
       - name: Build signed APK
         run: bash build.sh
       - name: Verify permissions and payload
         run: |
           set -euo pipefail
           APK=out/KernelLauncher-v1.0.0.apk
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs "$APK"
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)"
+          "$BT/apksigner" verify --verbose --print-certs "$APK"
           # 安全自检：清单里不得出现任何 uses-permission
-          "$ANDROID_HOME/build-tools/34.0.0/aapt2" dump badging "$APK" > badging.txt
+          "$BT/aapt2" dump badging "$APK" > badging.txt
           if grep -q "uses-permission" badging.txt; then
             echo "::error::不应申请任何权限"; exit 1
           fi
