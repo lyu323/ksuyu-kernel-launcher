@@ -86,7 +86,7 @@ public class MainActivity extends Activity {
         sv.addView(root, new ScrollView.LayoutParams(
                 ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
 
-        header("KSUYU 内核启动器", "内核驱动器 · 只读诊断与标准 LKM 加载");
+        header("KSUYU 内核驱动器", "驱动诊断与加载前端 · 内核侧为 kernelsu.ko");
         note("不联网 · 无权限 · 无后台服务 · 所有加载动作需你手动二次确认");
 
         statusBox = card("内核状态");
@@ -260,7 +260,7 @@ public class MainActivity extends Activity {
                 kv(statusBox, "root", fRoot, fRoot.startsWith("可用") ? MINT : SUB);
                 statusBox.addView(buttonRowWith(
                         button("重新检测", false, v -> refresh()),
-                        button("复制报告", false, v -> copy("KSUYU 内核启动器诊断", buildReport(
+                        button("复制报告", false, v -> copy("KSUYU 内核驱动器诊断", buildReport(
                                 fRelease, fVersion, fModules, fSelinux, fPatch, fAndroid,
                                 fArch, fKmi, fRoot, fHw))),
                         button("安装文档", false, v -> openUrl(DOC_INSTALL))));
@@ -276,7 +276,7 @@ public class MainActivity extends Activity {
                 hwBox.addView(buttonRowWith(
                         button("重新采样", false, v -> refresh()),
                         button("复制硬件报告", false,
-                                v -> copy("KSUYU 硬件自检", "KSUYU 内核启动器 · 硬件只读自检\n" + fHw))));
+                                v -> copy("KSUYU 硬件自检", "KSUYU 内核驱动器 · 硬件只读自检\n" + fHw))));
 
                 secBox.removeAllViews();
                 secBox.addView(section("安全自检"));
@@ -287,7 +287,7 @@ public class MainActivity extends Activity {
                 kv(secBox, "开机自启", "无", MINT);
                 secBox.addView(buttonRowWith(
                         button("复制自检报告", false, v -> copy("KSUYU 安全自检",
-                                "KSUYU 内核启动器 · 安全自检\n申请权限: " + fPerms +
+                                "KSUYU 内核驱动器 · 安全自检\n申请权限: " + fPerms +
                                 "\n包签名 SHA-256: " + fCert +
                                 "\n加载方式: 用户二次确认后 su -c（ksud insmod / insmod / rmmod）" +
                                 "\n开机自启: 无\n后台服务: 无\n联网: 无\n系统分区写入: 无" +
@@ -536,7 +536,7 @@ public class MainActivity extends Activity {
     private String buildReport(String release, String version, String modules, String selinux,
                                String patch, String androidVer, String arch, String kmi, String root,
                                String hw) {
-        return "KSUYU 内核启动器 · 只读诊断报告\n" +
+        return "KSUYU 内核驱动器 · 只读诊断报告\n" +
                 "内核: " + release + "\n/proc/version: " + version + "\n" +
                 "KMI: " + kmi + "\n架构: " + arch + "\nAndroid: " + androidVer +
                 "\n安全补丁: " + patch + "\nSELinux: " + selinux + "\nroot: " + root +
