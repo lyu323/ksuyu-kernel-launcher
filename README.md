@@ -21,6 +21,7 @@
 | `build-driver.sh` | 本地 Docker 复现脚本（与 CI 同镜像、同授信参数） |
 | `prebuilt/lkm/` | 已验证的 18 份匹配证书 `kernelsu.ko`（与 ksulyu Release 逐字节一致） |
 | `src/` + `build.sh` | 配套 App 前端源码（纯 Java、零权限、零联网） |
+| `scripts/verify_driver.py` | 18 份产物的 ELF / 证书哈希 / vermagic / 校验值门禁 |
 | `DRIVER.md` | 驱动架构、KMI 对照、证书授信、加载/卸载与风险须知 |
 
 ## 驱动做了什么
