@@ -12,6 +12,7 @@
 退出码 0 = 全部通过。
 """
 import argparse
+import json
 import hashlib
 import os
 import sys
@@ -39,7 +40,9 @@ def ok(msg): print('  OK  ', msg)
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--dir', default=os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    root = ap.parse_args().dir
+    ap.add_argument('--json', action='store_true', help='以 JSON 输出结构化结果（供 CI / 前端引用）')
+    args = ap.parse_args()
+    root = args.dir
 
     print('== 1. 内核驱动源码 ==')
     n = sum(len(fs) for _, _, fs in os.walk(os.path.join(root, 'kernel')))
@@ -88,7 +91,13 @@ def main():
         if not os.path.isfile(os.path.join(root, p)): bad('缺少 ' + p)
     ok('DDK 构建链、本地复现脚本与文档齐全')
 
-    print('\n结果：%s' % ('全部通过' if not errors else '%d 项失败' % len(errors)))
+    result = {'ok': not errors, 'kernel_sources': n, 'uapi': len(UAPI),
+              'lkm_assets': len(got), 'kmis': len(KMIS), 'archs': len(ARCHS),
+              'errors': errors}
+    if args.json:
+        print(json.dumps(result, ensure_ascii=False))
+    else:
+        print('\n结果：%s' % ('全部通过' if not errors else '%d 项失败' % len(errors)))
     return 1 if errors else 0
 
 if __name__ == '__main__':
