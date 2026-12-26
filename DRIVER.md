@@ -117,3 +117,16 @@ python3 tools/check_driver.py
 9 KMI × 2 架构覆盖、以及构建链与文档齐全。任一不符直接让发布失败。
 
 预编译资产校验值见 `prebuilt/SHA256SUMS.txt`，Release 内的 `SHA256SUMS.txt` 同源。
+
+## 8. v2.2.0 前端：推荐 LKM 与加载命令
+
+状态卡按 `uname -r` 推断的 KMI 与设备 ABI 给出「推荐 LKM」资产名，
+「复制加载命令」生成的标准命令（示例 KMI `android12-5.10`）：
+
+```bash
+adb push lkm-aarch64-android12-5.10_kernelsu.ko /data/local/tmp/kernelsu.ko
+adb shell su -c "ksud insmod /data/local/tmp/kernelsu.ko"
+```
+
+KMI 不在官方矩阵时不生成命令，提示先核对 `uname -r`。
+自检脚本支持 `python3 tools/check_driver.py --json` 输出结构化结果。
