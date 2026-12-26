@@ -22,7 +22,7 @@
 | `prebuilt/lkm/` | 已验证的 18 份匹配证书 `kernelsu.ko`（与 ksulyu Release 逐字节一致） |
 | `src/` + `build.sh` | 配套 App 前端源码（纯 Java、零权限、零联网） |
 | `scripts/verify_driver.py` | 18 份产物的 ELF / 证书哈希 / vermagic / 校验值门禁 |
-| `tools/check_driver.py` | 完整性自检（CI 门禁）：源码、UAPI、18 份 .ko 的 ELF/SHA256/证书哈希/包名/KMI 覆盖 |
+| `tools/check_driver.py` | 完整性自检（CI 门禁，支持 `--json`）：源码、UAPI、18 份 .ko 的 ELF/SHA256/证书哈希/包名/KMI 覆盖 |
 | `prebuilt/SHA256SUMS.txt` | 18 份预编译 LKM 的校验值 |
 | `DRIVER.md` | 驱动架构、KMI 对照、证书授信、加载/卸载与风险须知 |
 
