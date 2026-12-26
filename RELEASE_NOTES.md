@@ -4,6 +4,13 @@
 真正跑在内核里的驱动是 `kernel/` 源码编译出的 `kernelsu.ko`（LKM），
 App 只是配套的只读诊断与用户确认式加载前端。
 
+## v2.2.0 新增
+
+- 状态卡新增「推荐 LKM」行：按 `uname -r` 推断的 KMI + ABI 直接给出对应资产名，
+  「复制加载命令」一键生成 `adb push` + `ksud insmod` 标准命令（KMI 不在矩阵时给核对提示）
+- 卡片圆角统一 22dp，与 KSUYU 玻璃视觉一致；安全自检报告补完整性门禁结论
+- `tools/check_driver.py` 新增 `--json` 结构化输出，供 CI / 前端引用
+
 ## v2.1.0 新增
 
 - `scripts/verify_driver.py`：逐份校验 ELF64 / ET_REL / e_machine、内置证书哈希与包名、
@@ -11,6 +18,13 @@ App 只是配套的只读诊断与用户确认式加载前端。
 - `Diagnostics.java` 硬件自检新增「内核驱动」行：只读 `/proc/modules` 判断 `kernelsu` 是否已加载（Live）
 - `DRIVER.md` 新增「临时 root 与完整授信（三态）」「产物校验」两章，与管理器和桌面挂件同源
 - App 前端 versionCode 1210，固定证书不变，可直接覆盖 v2.0.0
+
+## v2.2.0 新增
+
+- 状态卡新增「推荐 LKM」行：按 `uname -r` 推断的 KMI + ABI 直接给出对应资产名，
+  「复制加载命令」一键生成 `adb push` + `ksud insmod` 标准命令（KMI 不在矩阵时给核对提示）
+- 卡片圆角统一 22dp，与 KSUYU 玻璃视觉一致；安全自检报告补完整性门禁结论
+- `tools/check_driver.py` 新增 `--json` 结构化输出，供 CI / 前端引用
 
 ## v2.1.0 新增
 
@@ -40,7 +54,7 @@ App 只是配套的只读诊断与用户确认式加载前端。
 
 ## 资产
 
-- `KernelDriver-v2.1.0.apk`：配套诊断/加载前端（versionCode 1210，固定证书，可覆盖 v2.0.0）
+- `KernelDriver-v2.2.0.apk`：配套诊断/加载前端（versionCode 1220，固定证书，可覆盖 v2.1.0）
 - 18 份 `lkm-<aarch64|x86_64>-<KMI>_kernelsu.ko`：完整内核驱动产物
 - `SHA256SUMS.txt`：全部资产校验值
 
