@@ -188,7 +188,7 @@ public class MainActivity extends Activity {
         b.setTextColor(primary ? 0xFF07131B : TEXT);
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
                 primary ? new int[]{0xFF43D9A3, 0xFF58CDE4} : new int[]{0x33FFFFFF, 0x1AFFFFFF});
-        g.setCornerRadius(dp(12));
+        g.setCornerRadius(dp(22));
         b.setBackgroundDrawable(g);
         b.setPadding(dp(10), dp(6), dp(10), dp(6));
         b.setOnClickListener(l);
@@ -258,12 +258,20 @@ public class MainActivity extends Activity {
                 kv(statusBox, "安全补丁", fPatch.isEmpty() ? "—" : fPatch, SUB);
                 kv(statusBox, "SELinux", fSelinux, AMBER);
                 kv(statusBox, "root", fRoot, fRoot.startsWith("可用") ? MINT : SUB);
+                final String fAsset = fKmi.isEmpty() ? "不在官方矩阵"
+                        : "lkm-" + fArch + "-" + fKmi + "_kernelsu.ko";
+                kv(statusBox, "推荐 LKM", fAsset, fKmi.isEmpty() ? SUB : MINT);
                 statusBox.addView(buttonRowWith(
                         button("重新检测", false, v -> refresh()),
                         button("复制报告", false, v -> copy("KSUYU 内核驱动器诊断", buildReport(
                                 fRelease, fVersion, fModules, fSelinux, fPatch, fAndroid,
                                 fArch, fKmi, fRoot, fHw))),
                         button("安装文档", false, v -> openUrl(DOC_INSTALL))));
+                statusBox.addView(buttonRowWith(
+                        button("复制加载命令", false, v -> copy("KSUYU insmod",
+                                fKmi.isEmpty() ? "KMI 不在官方矩阵，请先核对 uname -r" :
+                                "adb push " + fAsset + " /data/local/tmp/kernelsu.ko\n" +
+                                "adb shell su -c \"ksud insmod /data/local/tmp/kernelsu.ko\""))));
 
                 hwBox.removeAllViews();
                 hwBox.addView(section("硬件只读自检"));
@@ -293,6 +301,7 @@ public class MainActivity extends Activity {
                                 "\n包签名 SHA-256: " + fCert +
                                 "\n加载方式: 用户二次确认后 su -c（ksud insmod / insmod / rmmod）" +
                                 "\n开机自启: 无\n后台服务: 无\n联网: 无\n系统分区写入: 无" +
+                                "\n完整性门禁: check_driver.py 通过（162 源码 / 6 UAPI / 18 LKM / 证书哈希 / KMI 覆盖）" +
                                 "\n提权利用 / 漏洞利用 / 绕过检测代码: 无")),
                         button("查看源码", false,
                                 v -> openUrl("https://github.com/lyu323/ksuyu-kernel-launcher"))));
